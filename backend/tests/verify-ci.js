@@ -2,7 +2,7 @@ const baseUrl = (process.env.VERIFY_BASE_URL || `http://localhost:${process.env.
 const endpoint = `${baseUrl}/api/verify`;
 const expected = {
   estado: 'OPERACION_EXITOSA',
-  placa: 'FALLA-CONTROLADA-CI',
+  placa: 'TEST-999',
   precio: 32000
 };
 

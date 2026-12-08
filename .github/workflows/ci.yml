@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'ci/**'
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare environment
+        run: |
+          cp backend/.env.example .env
+          sed -i 's/\r$//' docker/mysql-init/01-create-users.sh
+          chmod +x docker/mysql-init/01-create-users.sh
+
+      - name: Build and start Compose
+        run: docker compose up -d --build
+
+      - name: Wait for app health
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --max-time 2 http://localhost:3000/api/health >/dev/null; then
+              echo "API saludable."
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "La API no respondió HTTP 200 en http://localhost:3000/api/health dentro de 120 segundos."
+          docker compose logs
+          exit 1
+
+      - name: Show running containers
+        run: docker compose ps
+
+      - name: Verify API
+        run: docker compose exec -T -e VERIFY_BASE_URL=http://app:3000 app npm run test:ci
+
+      - name: Clean up
+        if: always()
+        run: docker compose down -v --remove-orphans
